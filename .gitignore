@@ -1,0 +1,7 @@
+/private/
+/CLAUDE.md
+/.claude/
+/target/
+/data/
+node_modules/
+.env

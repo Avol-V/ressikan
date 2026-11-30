@@ -1,0 +1,11 @@
+brace_style = "AlwaysNextLine"
+control_brace_style = "AlwaysNextLine"
+combine_control_expr = false
+hard_tabs = true
+imports_layout = "Vertical"
+match_block_trailing_comma = true
+newline_style = "Unix"
+single_line_if_else_max_width = 0
+single_line_let_else_max_width = 0
+struct_lit_single_line = false
+unstable_features = true

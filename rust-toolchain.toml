@@ -1,0 +1,9 @@
+# Pinned to nightly because .rustfmt.toml relies on unstable rustfmt options
+# (Allman braces, see CLAUDE.md). Stable `cargo fmt` ignores them with a
+# warning and rewrites every file into the default style. The code itself has
+# no nightly-only features, and release builds (Docker, CI) use stable; if a
+# nightly ever breaks the build, pin a dated channel such as
+# "nightly-2026-11-29" instead.
+[toolchain]
+channel = "nightly"
+components = ["rustfmt", "clippy"]
