@@ -5,13 +5,27 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-# The 2024 edition needs 1.85. Raise it when a dependency needs more.
-rust-version = "1.85"
+# Set by the most demanding dependencies: rusqlite 0.43 and uuid 1.29.
+rust-version = "1.89"
 repository = "https://github.com/Avol-V/ressikan"
 
 # Versions shared by the crates. A dependency is added here when the first
 # crate starts to use it: cargo warns about an entry that nobody uses.
 [workspace.dependencies]
+# MD5 of an API token, stored next to its SHA-256. The Last.fm protocol in
+# its GNU FM flavour authenticates with `md5(lower(username) + md5(password))`,
+# where the token plays the password; that cannot be checked from a SHA-256.
+md-5 = "0.11"
+# `bundled`: SQLite is compiled from the sources shipped with the crate, so
+# no system library is needed and its version does not depend on the host.
+rusqlite = { version = "0.43", features = ["bundled"] }
+# SHA-256 of an API token: the token itself is never stored.
+sha2 = "0.11"
+# A temporary directory with a database file for the tests.
+tempfile = "3"
+thiserror = "2"
+# API tokens are UUID v4, as in ListenBrainz: clients may check their form.
+uuid = { version = "1", features = ["v4"] }
 
 [workspace.lints.rust]
 # Whatever needs `unsafe` belongs to a dependency, not to this code.
