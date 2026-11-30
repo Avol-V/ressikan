@@ -110,6 +110,19 @@ impl Database
 		Ok(migrations::schema_version(&self.connection())?)
 	}
 
+	/// Checks that the database answers a query on its tables.
+	///
+	/// # Errors
+	///
+	/// Fails if the file cannot be read or does not have the schema.
+	pub fn ping(&self) -> Result<(), StorageError>
+	{
+		self.connection()
+			.query_row("SELECT count(*) FROM users", [], |row| row.get::<_, i64>(0))?;
+
+		Ok(())
+	}
+
 	/// Locks the connection for one operation.
 	pub(crate) fn connection(&self) -> MutexGuard<'_, Connection>
 	{
@@ -185,7 +198,15 @@ mod tests
 			.collect();
 
 		assert!(test.path().exists());
-		assert_eq!(tables, ["api_tokens", "submissions", "users"]);
+		assert_eq!(
+			tables,
+			[
+				"api_tokens",
+				"submissions",
+				"submissions_received_at",
+				"users"
+			]
+		);
 		assert_eq!(
 			test.database().schema_version().unwrap(),
 			i64::try_from(MIGRATIONS.len()).unwrap()
@@ -276,6 +297,24 @@ mod tests
 
 		assert!(matches!(
 			Database::open(&path),
+			Err(StorageError::Sqlite(_))
+		));
+	}
+
+	#[test]
+	fn a_database_without_its_tables_does_not_answer_the_ping()
+	{
+		let test = TestDatabase::new();
+
+		test.database().ping().unwrap();
+
+		test.database()
+			.connection()
+			.execute_batch("DROP TABLE submissions; DROP TABLE api_tokens; DROP TABLE users")
+			.unwrap();
+
+		assert!(matches!(
+			test.database().ping(),
 			Err(StorageError::Sqlite(_))
 		));
 	}

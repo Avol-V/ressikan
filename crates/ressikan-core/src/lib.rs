@@ -29,6 +29,7 @@ pub use submissions::Protocol;
 pub use submissions::Submission;
 pub use submissions::SubmissionId;
 pub use submissions::SubmissionOutcome;
+pub use submissions::SubmissionSummary;
 pub use timestamp::Timestamp;
 pub use tokens::ApiToken;
 pub use tokens::Authentication;

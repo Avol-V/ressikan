@@ -7,5 +7,22 @@ rust-version.workspace = true
 repository.workspace = true
 publish = false
 
+[dependencies]
+axum = { workspace = true }
+clap = { workspace = true }
+form_urlencoded = { workspace = true }
+http-body-util = { workspace = true }
+ressikan-core = { path = "../ressikan-core" }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+rusqlite = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }
+
 [lints]
 workspace = true

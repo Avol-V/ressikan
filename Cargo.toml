@@ -12,6 +12,17 @@ repository = "https://github.com/Avol-V/ressikan"
 # Versions shared by the crates. A dependency is added here when the first
 # crate starts to use it: cargo warns about an entry that nobody uses.
 [workspace.dependencies]
+# Only the parts of axum that are used. There is no HTTP/2: a reverse proxy
+# stands in front of the server and talks HTTP/1.1 to it.
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+# `env`: every option can also be set through an environment variable, which
+# is how a container is configured.
+clap = { version = "4", features = ["derive", "env"] }
+# Parsing of a query string.
+form_urlencoded = "1"
+# Its `LengthLimitError` tells "the body is over the limit" apart from the
+# other failures of reading a request body.
+http-body-util = "0.1"
 # MD5 of an API token, stored next to its SHA-256. The Last.fm protocol in
 # its GNU FM flavour authenticates with `md5(lower(username) + md5(password))`,
 # where the token plays the password; that cannot be checked from a SHA-256.
@@ -19,11 +30,21 @@ md-5 = "0.11"
 # `bundled`: SQLite is compiled from the sources shipped with the crate, so
 # no system library is needed and its version does not depend on the host.
 rusqlite = { version = "0.43", features = ["bundled"] }
+serde_json = "1"
 # SHA-256 of an API token: the token itself is never stored.
 sha2 = "0.11"
 # A temporary directory with a database file for the tests.
 tempfile = "3"
 thiserror = "2"
+# `rt` without `rt-multi-thread`: one thread runs the async code, and the
+# storage works on the pool of blocking threads. That is plenty for the
+# requests of one person and keeps the process small.
+tokio = { version = "1", features = ["macros", "net", "rt", "signal"] }
+# `util` for `ServiceExt::oneshot`: the tests call the router without a
+# socket.
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "env-filter"] }
 # API tokens are UUID v4, as in ListenBrainz: clients may check their form.
 uuid = { version = "1", features = ["v4"] }
 

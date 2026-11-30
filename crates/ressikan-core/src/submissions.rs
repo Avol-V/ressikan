@@ -217,6 +217,17 @@ pub struct Submission
 	pub parsed_at: Option<Timestamp>,
 }
 
+/// The stored requests in two numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SubmissionSummary
+{
+	/// How many requests are stored, rejected ones included.
+	pub count: u32,
+
+	/// When the most recent request arrived; `None` if there are none.
+	pub last_received_at: Option<Timestamp>,
+}
+
 impl Database
 {
 	/// Stores a request with its body.
@@ -290,6 +301,27 @@ impl Database
 			.optional()?;
 
 		Ok(submission)
+	}
+
+	/// How many requests are stored and when the last one arrived.
+	///
+	/// # Errors
+	///
+	/// Fails if the storage fails.
+	pub fn submission_summary(&self) -> Result<SubmissionSummary, StorageError>
+	{
+		let summary = self.connection().query_row(
+			"SELECT count(*), max(received_at) FROM submissions",
+			[],
+			|row| {
+				Ok(SubmissionSummary {
+					count: row.get(0)?,
+					last_received_at: row.get(1)?,
+				})
+			},
+		)?;
+
+		Ok(summary)
 	}
 }
 
@@ -415,6 +447,7 @@ mod tests
 	use super::Submission;
 	use super::SubmissionId;
 	use super::SubmissionOutcome;
+	use super::SubmissionSummary;
 	use crate::error::StorageError;
 	use crate::testing::TestDatabase;
 	use crate::timestamp::Timestamp;
@@ -651,6 +684,51 @@ mod tests
 		assert_eq!(
 			test.database().submission(SubmissionId::new(1)).unwrap(),
 			None
+		);
+	}
+
+	#[test]
+	fn the_summary_counts_every_request_and_knows_the_latest()
+	{
+		let test = TestDatabase::new();
+		let (user, created) = test.user_with_token("mira");
+
+		assert_eq!(
+			test.database().submission_summary().unwrap(),
+			SubmissionSummary {
+				count: 0,
+				last_received_at: None,
+			}
+		);
+
+		// The requests are stored out of the order of their times: the
+		// latest time wins, not the latest row.
+		for (seconds, outcome) in [
+			(5_000, SubmissionOutcome::Accepted),
+			(
+				9_000,
+				SubmissionOutcome::Rejected {
+					error: "a reason".to_owned(),
+				},
+			),
+			(7_000, SubmissionOutcome::Accepted),
+		]
+		{
+			test.database()
+				.insert_submission(&NewSubmission {
+					received_at: Timestamp::from_seconds(seconds),
+					outcome,
+					..single(user.id, created.token.id)
+				})
+				.unwrap();
+		}
+
+		assert_eq!(
+			test.database().submission_summary().unwrap(),
+			SubmissionSummary {
+				count: 3,
+				last_received_at: Some(Timestamp::from_seconds(9_000)),
+			}
 		);
 	}
 

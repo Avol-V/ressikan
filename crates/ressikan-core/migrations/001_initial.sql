@@ -72,3 +72,7 @@ CREATE TABLE submissions (
 	parsed_at INTEGER,
 	CHECK ((status = 'rejected') = (error IS NOT NULL))
 ) STRICT;
+
+-- Submissions are counted and looked up by the time of arrival. Without
+-- this index both would read the whole table with all the bodies.
+CREATE INDEX submissions_received_at ON submissions (received_at);
