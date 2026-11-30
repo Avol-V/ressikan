@@ -8,6 +8,7 @@ edition = "2024"
 # Set by the most demanding dependencies: rusqlite 0.43 and uuid 1.29.
 rust-version = "1.89"
 repository = "https://github.com/Avol-V/ressikan"
+license = "MIT"
 
 # Versions shared by the crates. A dependency is added here when the first
 # crate starts to use it: cargo warns about an entry that nobody uses.

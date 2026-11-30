@@ -31,3 +31,7 @@ Ressikan is a personal replacement for Last.fm: it receives listens and loved tr
 In the Star Trek: The Next Generation episode "The Inner Light", Captain Picard lives a whole lifetime among a people long gone. What remains of that life is a Ressikan flute and a melody he keeps playing. Ressikan keeps your listening history the same way: all of it, with you.
 
 It is also a nod to [MusicBrainz Picard](https://picard.musicbrainz.org/), named after the same captain.
+
+## License
+
+[MIT](LICENSE)
