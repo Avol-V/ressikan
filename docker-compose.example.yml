@@ -7,8 +7,9 @@
 
 services:
   ressikan:
-    # Build from this repository:
-    build: .
+    image: ghcr.io/avol-v/ressikan:latest
+    # Or build from this repository:
+    # build: .
     restart: unless-stopped
     volumes:
       # The whole state is one SQLite database: /data/ressikan.db
