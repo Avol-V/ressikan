@@ -1,0 +1,10 @@
+target
+node_modules
+data
+private
+.git
+.github
+.claude
+.env
+rust-toolchain.toml
+*.md

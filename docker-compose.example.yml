@@ -1,0 +1,21 @@
+# Example: Ressikan with its database in a named volume.
+# Copy to docker-compose.yml and adjust before use.
+#
+# Create the owner and a token for each client once the container runs:
+#   docker compose exec ressikan /ressikan user create <name>
+#   docker compose exec ressikan /ressikan token create <name> <client>
+
+services:
+  ressikan:
+    # Build from this repository:
+    build: .
+    restart: unless-stopped
+    volumes:
+      # The whole state is one SQLite database: /data/ressikan.db
+      - ressikan-data:/data
+    ports:
+      # Only for the reverse proxy on the same host; put TLS in front
+      - "127.0.0.1:4817:4817"
+
+volumes:
+  ressikan-data:
