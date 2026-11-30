@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # .rustfmt.toml uses unstable options, so the format is checked with nightly
+      - run: rustup toolchain install nightly --profile minimal --component rustfmt
+      - run: cargo +nightly fmt --all --check
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Releases are built with stable, so the code is linted and tested with it;
+      # `+stable` overrides the nightly pin of rust-toolchain.toml
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      # Any warning fails this step: from rustc, from clippy and from cargo itself
+      # (for example, an unused dependency in a manifest)
+      - run: cargo +stable clippy --workspace --all-targets --locked
+        env:
+          CARGO_BUILD_WARNINGS: deny
+      - run: cargo +stable test --workspace --locked

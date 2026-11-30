@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# The 2024 edition needs 1.85. Raise it when a dependency needs more.
+rust-version = "1.85"
+repository = "https://github.com/Avol-V/ressikan"
+
+# Versions shared by the crates. A dependency is added here when the first
+# crate starts to use it: cargo warns about an entry that nobody uses.
+[workspace.dependencies]
+
+[workspace.lints.rust]
+# Whatever needs `unsafe` belongs to a dependency, not to this code.
+unsafe_code = "forbid"
+# Every public item has a description.
+missing_docs = "warn"
+
+# These come on top of the default clippy groups. CI turns every warning into
+# an error.
+[workspace.lints.clippy]
+# A numeric cast that can lose or reinterpret a value is spelled out with
+# `From` / `TryFrom`: the server must not change what a client has sent.
+cast_lossless = "warn"
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+# No leftovers of debugging and no unfinished branches.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# An error is handled, or the reason why it cannot happen is written in
+# `expect`. Tests are exempt, see clippy.toml.
+unwrap_used = "warn"

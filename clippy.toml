@@ -1,0 +1,3 @@
+# `unwrap()` is a warning in the workspace (see `[workspace.lints.clippy]` in
+# Cargo.toml), but in a test a panic is exactly the wanted outcome.
+allow-unwrap-in-tests = true
