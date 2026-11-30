@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use axum::Router;
 use axum::body::Body;
 use axum::body::Bytes;
+use axum::http::HeaderMap;
 use axum::http::Method;
 use axum::http::Request;
 use axum::http::StatusCode;
@@ -51,12 +52,26 @@ pub(crate) struct TestResponse
 	/// The HTTP status.
 	pub(crate) status: StatusCode,
 
+	headers: HeaderMap,
+
 	/// The whole body.
 	pub(crate) body: Bytes,
 }
 
 impl TestResponse
 {
+	/// The value of a header, if the answer has it.
+	pub(crate) fn header(&self, name: &str) -> Option<&str>
+	{
+		self.headers.get(name).and_then(|value| value.to_str().ok())
+	}
+
+	/// The body as text.
+	pub(crate) fn text(&self) -> String
+	{
+		String::from_utf8(self.body.to_vec()).expect("the body of the response is UTF-8")
+	}
+
 	/// The body as JSON.
 	pub(crate) fn json(&self) -> Value
 	{
@@ -121,12 +136,14 @@ impl TestServer
 			.await
 			.unwrap();
 		let status = response.status();
+		let headers = response.headers().clone();
 		let body = axum::body::to_bytes(response.into_body(), usize::MAX)
 			.await
 			.unwrap();
 
 		TestResponse {
 			status,
+			headers,
 			body,
 		}
 	}

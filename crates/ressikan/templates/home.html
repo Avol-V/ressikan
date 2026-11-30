@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+		<h1>Ressikan</h1>
+		<section aria-labelledby="received-heading">
+			<h2 id="received-heading">Received</h2>
+			<dl class="Summary">
+				<dt>Stored submissions</dt>
+				<dd>{{ submission_count }}</dd>
+				<dt>Last received</dt>
+				<dd>
+					{%- if let Some(moment) = last_received -%}
+					<time datetime="{{ moment.datetime }}" data-local-time>{{ moment.text }}</time>
+					{%- else -%}
+					nothing yet
+					{%- endif -%}
+				</dd>
+			</dl>
+		</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{
+  "name": "ressikan",
+  "private": true,
+  "description": "Development tools for the browser scripts of Ressikan: the type check and the tests. Nothing here is needed to build or run the server.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p jsconfig.json",
+    "test": "node --test \"crates/*/static/js/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

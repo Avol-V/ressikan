@@ -12,6 +12,9 @@ repository = "https://github.com/Avol-V/ressikan"
 # Versions shared by the crates. A dependency is added here when the first
 # crate starts to use it: cargo warns about an entry that nobody uses.
 [workspace.dependencies]
+# HTML templates compiled into the binary: a mistake in a template is a
+# compile error, not a broken page.
+askama = { version = "0.16", default-features = false, features = ["derive", "std"] }
 # Only the parts of axum that are used. There is no HTTP/2: a reverse proxy
 # stands in front of the server and talks HTTP/1.1 to it.
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
@@ -30,6 +33,13 @@ md-5 = "0.11"
 # `bundled`: SQLite is compiled from the sources shipped with the crate, so
 # no system library is needed and its version does not depend on the host.
 rusqlite = { version = "0.43", features = ["bundled"] }
+# Static files (styles, scripts) inside the binary; a debug build reads them
+# from the disk instead, so an edit shows up after a page reload.
+# `include-exclude`: tests and type declarations that lie next to the scripts
+# are left out. `interpolate-folder-path` is not needed (a relative folder is
+# resolved from the directory of the crate anyway) and would bring in a
+# dependency under MPL-2.0.
+rust-embed = { version = "8", features = ["include-exclude"] }
 serde_json = "1"
 # SHA-256 of an API token: the token itself is never stored.
 sha2 = "0.11"

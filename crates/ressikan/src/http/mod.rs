@@ -14,8 +14,10 @@ mod body;
 mod fallback;
 mod health;
 mod listenbrainz;
+mod pages;
 mod request_log;
 mod state;
+mod static_files;
 #[cfg(test)]
 mod testing;
 
@@ -30,6 +32,8 @@ pub(crate) use self::state::AppState;
 pub(crate) fn router(state: AppState) -> Router
 {
 	Router::new()
+		.route("/", get(pages::home::show))
+		.route(static_files::ROUTE, get(static_files::serve))
 		.route("/healthz", get(health::check))
 		.route(
 			listenbrainz::VALIDATE_TOKEN_PATH,

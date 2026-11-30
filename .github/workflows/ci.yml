@@ -33,3 +33,17 @@ jobs:
         env:
           CARGO_BUILD_WARNINGS: deny
       - run: cargo +stable test --workspace --locked
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Node.js only checks the types of the browser scripts and runs their tests;
+      # the server is built and run without it
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --run typecheck
+      - run: node --run test

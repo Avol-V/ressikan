@@ -1,0 +1,95 @@
+/*
+ * The styles of the site.
+ *
+ * Colors, fonts and sizes are custom properties of the root element, so that
+ * a component only refers to them. Every color is a pair for the light and
+ * the dark scheme; the browser picks one by the preference of the user.
+ */
+
+:root
+{
+	color-scheme: light dark;
+
+	--color-background: light-dark(#faf9f6, #17191d);
+	--color-text: light-dark(#1f2126, #e7e5e0);
+	--color-muted: light-dark(#5f636b, #a0a3ab);
+	--color-accent: light-dark(#8a3b12, #e3a877);
+	--color-border: light-dark(#d9d6cf, #353941);
+
+	--font-body: system-ui, sans-serif;
+
+	--space-small: 0.5rem;
+	--space-medium: 1rem;
+	--space-large: 2rem;
+
+	--content-width: 48rem;
+}
+
+body
+{
+	margin: 0;
+	background-color: var(--color-background);
+	color: var(--color-text);
+	font-family: var(--font-body);
+	line-height: 1.5;
+}
+
+a
+{
+	color: var(--color-accent);
+}
+
+/* The three parts of a page share one column. */
+.SiteHeader,
+.SiteMain,
+.SiteFooter
+{
+	max-inline-size: var(--content-width);
+	margin-inline: auto;
+	padding-inline: var(--space-medium);
+}
+
+.SiteHeader
+{
+	padding-block: var(--space-medium);
+	border-block-end: 1px solid var(--color-border);
+}
+
+.SiteHeader-name
+{
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.SiteMain
+{
+	padding-block: var(--space-large);
+}
+
+.SiteFooter
+{
+	padding-block: var(--space-medium);
+	border-block-start: 1px solid var(--color-border);
+	color: var(--color-muted);
+	font-size: 0.875rem;
+}
+
+/* A list of named values: the name on the left, the value on the right. */
+.Summary
+{
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: var(--space-small) var(--space-large);
+	margin: 0;
+}
+
+.Summary dt
+{
+	color: var(--color-muted);
+}
+
+.Summary dd
+{
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}

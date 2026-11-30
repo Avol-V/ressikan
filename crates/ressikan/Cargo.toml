@@ -8,11 +8,13 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+askama = { workspace = true }
 axum = { workspace = true }
 clap = { workspace = true }
 form_urlencoded = { workspace = true }
 http-body-util = { workspace = true }
 ressikan-core = { path = "../ressikan-core" }
+rust-embed = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
