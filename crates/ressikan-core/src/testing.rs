@@ -5,6 +5,11 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 use crate::database::Database;
+use crate::submissions::ListenType;
+use crate::submissions::NewSubmission;
+use crate::submissions::Protocol;
+use crate::submissions::SubmissionId;
+use crate::submissions::SubmissionOutcome;
 use crate::timestamp::Timestamp;
 use crate::tokens::CreatedToken;
 use crate::users::User;
@@ -84,5 +89,30 @@ impl TestDatabase
 			.unwrap();
 
 		(user, created)
+	}
+
+	/// Creates a user, a token and an accepted submission of that user, for
+	/// listens to refer to. The body is a placeholder.
+	pub(crate) fn user_with_submission(&self, name: &str) -> (User, SubmissionId)
+	{
+		let (user, created) = self.user_with_token(name);
+		let submission_id = self
+			.database()
+			.insert_submission(&NewSubmission {
+				received_at: Timestamp::from_seconds(3_000),
+				user_id: user.id,
+				token_id: created.token.id,
+				protocol: Protocol::ListenBrainz,
+				method: "submit-listens",
+				listen_type: Some(ListenType::Import),
+				item_count: None,
+				content_type: None,
+				user_agent: None,
+				body: b"{}",
+				outcome: SubmissionOutcome::Accepted,
+			})
+			.unwrap();
+
+		(user, submission_id)
 	}
 }

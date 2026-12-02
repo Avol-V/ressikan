@@ -56,8 +56,13 @@ tokio = { version = "1", features = ["macros", "net", "rt", "signal"] }
 tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "env-filter"] }
-# API tokens are UUID v4, as in ListenBrainz: clients may check their form.
-uuid = { version = "1", features = ["v4"] }
+# NFC for the key of a name: the same text in composed and in decomposed
+# form is the same name.
+unicode-normalization = "0.1"
+# `v4`: API tokens are UUID v4, as in ListenBrainz: clients may check their
+# form. `v5`: the MSID of a track is a UUID computed from its names, so it is
+# the same after the catalog is rebuilt.
+uuid = { version = "1", features = ["v4", "v5"] }
 
 [workspace.lints.rust]
 # Whatever needs `unsafe` belongs to a dependency, not to this code.

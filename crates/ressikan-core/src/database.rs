@@ -167,7 +167,10 @@ mod tests
 
 	use super::Database;
 	use crate::error::StorageError;
+	use crate::listens::ListenFacts;
 	use crate::migrations::MIGRATIONS;
+	use crate::migrations::migrate;
+	use crate::submissions::SubmissionId;
 	use crate::testing::TestDatabase;
 	use crate::timestamp::Timestamp;
 	use crate::users::UserName;
@@ -201,10 +204,25 @@ mod tests
 		assert_eq!(
 			tables,
 			[
+				"albums",
 				"api_tokens",
+				"artists",
+				"feedback",
+				"feedback_events",
+				"feedback_identity",
+				"feedback_track",
+				"import_runs",
+				"listens",
+				"listens_album",
+				"listens_identity",
+				"listens_submission",
+				"listens_track",
 				"submissions",
 				"submissions_received_at",
-				"users"
+				"track_recordings",
+				"track_recordings_mbid",
+				"tracks",
+				"users",
 			]
 		);
 		assert_eq!(
@@ -224,6 +242,78 @@ mod tests
 
 		assert_eq!(schema_of(test.database()), schema);
 		assert_eq!(test.database().schema_version().unwrap(), version);
+	}
+
+	#[test]
+	fn a_database_of_the_first_release_is_brought_up_to_date_with_its_data()
+	{
+		let directory = tempfile::tempdir().unwrap();
+		let path = directory.path().join("ressikan.db");
+		let body = br#"{"listen_type":"single","payload":[]}"#;
+
+		// The file as release 0.1.0 leaves it: the first migration only, with
+		// a user, a token and a submission.
+		{
+			let mut connection = Connection::open(&path).unwrap();
+
+			migrate(&mut connection, &MIGRATIONS[..1]).unwrap();
+			connection
+				.execute_batch(
+					"INSERT INTO users (id, name, name_key, created_at)
+					VALUES (1, 'Mira', 'mira', 1000);
+					INSERT INTO api_tokens (
+						id, user_id, client_name, token_sha256, token_md5, token_prefix, created_at
+					)
+					VALUES (1, 1, 'test player', 'sha', 'md5', '5b1f7b0e', 2000);",
+				)
+				.unwrap();
+			connection
+				.execute(
+					"INSERT INTO submissions (
+						id, received_at, user_id, token_id, protocol, method, listen_type,
+						item_count, body, status
+					)
+					VALUES (1, 3000, 1, 1, 'listenbrainz', 'submit-listens', 'single', 0, ?1, 'accepted')",
+					[body.as_slice()],
+				)
+				.unwrap();
+		}
+
+		let database = Database::open(&path).unwrap();
+
+		assert_eq!(
+			database.schema_version().unwrap(),
+			i64::try_from(MIGRATIONS.len()).unwrap()
+		);
+		assert_eq!(database.find_user("mira").unwrap().unwrap().name, "Mira");
+
+		let submission = database.submission(SubmissionId::new(1)).unwrap().unwrap();
+
+		assert_eq!(submission.body, body);
+		assert_eq!(submission.parsed_at, None);
+
+		// The old rows work with the new tables.
+		let tally = database
+			.record_listens_of_submission(
+				submission.id,
+				&[ListenFacts {
+					listened_at: Timestamp::from_seconds(2_500),
+					artist_name: "The Paper Lanterns".to_owned(),
+					track_name: "Harbour Lights".to_owned(),
+					album_name: None,
+					album_artist_name: None,
+					recording_mbid: None,
+					release_mbid: None,
+					artist_mbids: Vec::new(),
+					track_number: None,
+					duration_ms: None,
+					additional_info: None,
+				}],
+				Timestamp::from_seconds(4_000),
+			)
+			.unwrap();
+
+		assert_eq!(tally.added, 1);
 	}
 
 	#[test]

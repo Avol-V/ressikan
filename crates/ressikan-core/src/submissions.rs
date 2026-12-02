@@ -6,9 +6,6 @@
 //! So a body is stored before the client is answered, and it is never
 //! changed.
 
-use std::error::Error;
-use std::fmt;
-
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
 use rusqlite::params;
@@ -22,6 +19,7 @@ use rusqlite::types::ValueRef;
 
 use crate::database::Database;
 use crate::error::StorageError;
+use crate::error::UnknownName;
 use crate::row_id::row_id;
 use crate::timestamp::Timestamp;
 use crate::tokens::TokenId;
@@ -370,27 +368,6 @@ fn read_submission(row: &Row<'_>) -> rusqlite::Result<Submission>
 		parsed_at: row.get(13)?,
 	})
 }
-
-/// A stored name that this version of the program does not know.
-#[derive(Debug)]
-struct UnknownName
-{
-	/// What the name was expected to be.
-	kind: &'static str,
-
-	/// The stored text.
-	name: String,
-}
-
-impl fmt::Display for UnknownName
-{
-	fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result
-	{
-		write!(formatter, "unknown {} {:?}", self.kind, self.name)
-	}
-}
-
-impl Error for UnknownName {}
 
 impl ToSql for Protocol
 {

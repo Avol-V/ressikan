@@ -26,10 +26,16 @@ pub(crate) struct Migration
 }
 
 /// All migrations in the order they are applied.
-pub(crate) const MIGRATIONS: &[Migration] = &[Migration {
-	name: "001_initial",
-	sql: include_str!("../migrations/001_initial.sql"),
-}];
+pub(crate) const MIGRATIONS: &[Migration] = &[
+	Migration {
+		name: "001_initial",
+		sql: include_str!("../migrations/001_initial.sql"),
+	},
+	Migration {
+		name: "002_listens_and_catalog",
+		sql: include_str!("../migrations/002_listens_and_catalog.sql"),
+	},
+];
 
 /// Applies the migrations that the database does not have yet.
 ///

@@ -1,5 +1,8 @@
 //! The error type of the storage.
 
+use std::error::Error;
+use std::fmt;
+
 /// An error of the storage.
 ///
 /// None of these can be repaired by the caller: a request that runs into one
@@ -37,3 +40,25 @@ pub enum StorageError
 		supported: i64,
 	},
 }
+
+/// A stored name of an enumeration that this version of the program does
+/// not know. It is the reason inside the error of reading such a column.
+#[derive(Debug)]
+pub(crate) struct UnknownName
+{
+	/// What the name was expected to be.
+	pub(crate) kind: &'static str,
+
+	/// The stored text.
+	pub(crate) name: String,
+}
+
+impl fmt::Display for UnknownName
+{
+	fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result
+	{
+		write!(formatter, "unknown {} {:?}", self.kind, self.name)
+	}
+}
+
+impl Error for UnknownName {}
