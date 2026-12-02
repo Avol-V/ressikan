@@ -4,9 +4,10 @@ A small self-hosted scrobble server that keeps exactly what your players send.
 
 Ressikan is a personal replacement for Last.fm: it receives listens and loved tracks from your players and scrobblers, stores them in a single SQLite file, and shows what is playing now, your recent tracks and your statistics on simple web pages. It is written in Rust and meant to run on something as small as a Raspberry Pi.
 
-> **Status:** early. The server can already receive listens through the ListenBrainz API and
-> keep them exactly as they arrive, but its only page is a placeholder and there are no
-> statistics yet.
+> **Status:** early. The server receives listens through the ListenBrainz API, keeps them
+> exactly as they arrive and derives artists, albums and tracks from them; it can import the
+> history and the loved tracks of a Last.fm account. Its only page is still a placeholder,
+> and there are no statistics yet.
 
 ## Goals
 
@@ -16,6 +17,8 @@ Ressikan is a personal replacement for Last.fm: it receives listens and loved tr
 - **Two protocols.** A ListenBrainz-compatible API and a Last.fm-compatible API (the GNU FM / Libre.fm flavour), so that existing scrobblers work without changes.
 - **Honest answers.** The server does not reply "ok" to something it did not store.
 - **Lightweight.** One binary, one database file, server-rendered pages with plain HTML, CSS and a little JavaScript.
+
+How it decides what a track is, and what it never decides on its own, is described in [What Ressikan stores, and what it calls a track](docs/identity-model.md).
 
 ## Planned features
 
