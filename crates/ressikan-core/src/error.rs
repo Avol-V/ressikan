@@ -25,6 +25,15 @@ pub enum StorageError
 		source: rusqlite::Error,
 	},
 
+	/// Rows refer to rows that are not there. The storage never commits
+	/// such a state; it is found by the check that ends a rebuild.
+	#[error("rows of the table {table} refer to rows that do not exist")]
+	DanglingReference
+	{
+		/// The table of the rows that refer to nothing.
+		table: String,
+	},
+
 	/// The schema version of the file is not one that this program can
 	/// produce: the file was written by a newer version of the program, or
 	/// it is not a Ressikan database.

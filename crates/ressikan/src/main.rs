@@ -2,8 +2,8 @@
 //! Ressikan scrobble server.
 //!
 //! `ressikan serve` runs the server. The other commands (`user`, `token`,
-//! `import`, `check`, `submissions`) work on the same database file and can
-//! be run next to a running server.
+//! `import`, `check`, `submissions`, `catalog`) work on the same database
+//! file and can be run next to a running server.
 
 mod cli;
 mod commands;
@@ -19,6 +19,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use ressikan_core::Database;
 
+use crate::cli::CatalogCommand;
 use crate::cli::CheckCommand;
 use crate::cli::Cli;
 use crate::cli::Command;
@@ -75,6 +76,10 @@ fn run(arguments: Cli) -> Result<(), AppError>
 			&dump.directory,
 			&mut output,
 		),
+		Command::Catalog(CatalogCommand::Rebuild) =>
+		{
+			commands::catalog::rebuild(&database, &mut output)
+		},
 		Command::Submissions(SubmissionsCommand::Parse) =>
 		{
 			commands::submissions::parse(&database, &mut output)

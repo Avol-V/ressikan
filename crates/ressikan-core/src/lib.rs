@@ -17,6 +17,7 @@
 //!    the key of a name ([`NameKey`]) and built again when the rules change.
 
 mod catalog;
+mod catalog_rebuild;
 mod database;
 mod error;
 mod feedback;
@@ -45,6 +46,8 @@ pub use catalog::MbidSource;
 pub use catalog::Track;
 pub use catalog::TrackId;
 pub use catalog::TrackRecording;
+pub use catalog_rebuild::CatalogChange;
+pub use catalog_rebuild::CatalogRebuildReport;
 pub use database::Database;
 pub use database::DatabaseSettings;
 pub use error::StorageError;

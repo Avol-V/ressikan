@@ -58,6 +58,11 @@ pub(crate) enum Command
 	/// Work with the stored requests of clients.
 	#[command(subcommand)]
 	Submissions(SubmissionsCommand),
+
+	/// Work with the catalog: the artists, albums and tracks derived from
+	/// the listens.
+	#[command(subcommand)]
+	Catalog(CatalogCommand),
 }
 
 /// The options of `serve`.
@@ -157,6 +162,17 @@ pub(crate) enum SubmissionsCommand
 	Parse,
 }
 
+/// The commands of `catalog`.
+#[derive(Debug, Subcommand)]
+pub(crate) enum CatalogCommand
+{
+	/// Empty the catalog and build it again from the listens and the loved
+	/// tracks. The listens themselves are not changed. Without a change of
+	/// the rules this must leave the catalog as it was, and the command
+	/// says whether it did.
+	Rebuild,
+}
+
 /// The options of the commands that read a Last.fm dump.
 #[derive(Debug, Args)]
 pub(crate) struct LastfmDumpArguments
@@ -182,6 +198,7 @@ mod tests
 	use clap::CommandFactory;
 	use clap::Parser;
 
+	use super::CatalogCommand;
 	use super::CheckCommand;
 	use super::Cli;
 	use super::Command;
@@ -352,6 +369,17 @@ mod tests
 		assert!(matches!(
 			arguments.command,
 			Command::Submissions(SubmissionsCommand::Parse)
+		));
+	}
+
+	#[test]
+	fn the_catalog_can_be_rebuilt()
+	{
+		let arguments = Cli::try_parse_from(["ressikan", "catalog", "rebuild"]).unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Catalog(CatalogCommand::Rebuild)
 		));
 	}
 

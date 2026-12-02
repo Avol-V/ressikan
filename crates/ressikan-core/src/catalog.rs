@@ -59,7 +59,7 @@ row_id! {
 /// `tracks`: the most frequent spelling among its listens, and the one
 /// played later among equally frequent ones. A track that nobody has
 /// listened to takes the spelling of its ratings.
-const TRACK_NAME_RULE: &str = "coalesce(
+pub(crate) const TRACK_NAME_RULE: &str = "coalesce(
 	(
 		SELECT listens.track_name
 		FROM listens
@@ -84,7 +84,7 @@ const TRACK_NAME_RULE: &str = "coalesce(
 /// An artist that has only albums takes the spelling of the album artist of
 /// their listens, and an artist that has only rated tracks the spelling of
 /// the ratings.
-const ARTIST_NAME_RULE: &str = "coalesce(
+pub(crate) const ARTIST_NAME_RULE: &str = "coalesce(
 	(
 		SELECT listens.artist_name
 		FROM listens
@@ -118,7 +118,7 @@ const ARTIST_NAME_RULE: &str = "coalesce(
 /// The spelling of an album to show, as an SQL expression for a row of
 /// `albums`: the most frequent spelling among its listens, and the one
 /// played later among equally frequent ones.
-const ALBUM_NAME_RULE: &str = "coalesce(
+pub(crate) const ALBUM_NAME_RULE: &str = "coalesce(
 	(
 		SELECT listens.album_name
 		FROM listens

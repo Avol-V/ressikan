@@ -4,6 +4,7 @@
 //! Each command writes its result to the given output, which is the standard
 //! output of the program; the tests give a buffer instead.
 
+pub(crate) mod catalog;
 pub(crate) mod lastfm_dump;
 pub(crate) mod submissions;
 
