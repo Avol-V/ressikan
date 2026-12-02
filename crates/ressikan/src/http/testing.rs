@@ -13,6 +13,7 @@ use axum::http::Method;
 use axum::http::Request;
 use axum::http::StatusCode;
 use ressikan_core::Database;
+use ressikan_core::Listen;
 use ressikan_core::Submission;
 use ressikan_core::SubmissionId;
 use ressikan_core::Timestamp;
@@ -164,6 +165,24 @@ impl TestServer
 			.expect("the submission is stored")
 	}
 
+	/// The listens that the submission with the given id brought.
+	pub(crate) fn listens_of_submission(&self, id: i64) -> Vec<Listen>
+	{
+		self.state
+			.database()
+			.listens_of_submission(SubmissionId::new(id))
+			.unwrap()
+	}
+
+	/// All listens of the user, the latest first.
+	pub(crate) fn listens(&self) -> Vec<Listen>
+	{
+		self.state
+			.database()
+			.recent_listens(self.user_id, u32::MAX)
+			.unwrap()
+	}
+
 	/// When the token was last used.
 	pub(crate) fn token_last_used_at(&self) -> Option<Timestamp>
 	{
@@ -186,6 +205,13 @@ impl TestServer
 	pub(crate) fn break_submissions(&self)
 	{
 		self.execute_behind_the_back("DROP TABLE submissions");
+	}
+
+	/// Makes every write of a listen fail, while a body can still be
+	/// written: the table is dropped behind the back of the server.
+	pub(crate) fn break_listens(&self)
+	{
+		self.execute_behind_the_back("DROP TABLE listens");
 	}
 
 	/// Makes every operation on the storage fail.

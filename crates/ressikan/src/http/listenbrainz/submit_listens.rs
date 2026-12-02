@@ -1,16 +1,21 @@
 //! `POST /1/submit-listens`: a client hands over what was played.
 //!
-//! The body is stored exactly as it arrived, in `submissions`; nothing is
-//! derived from it here. The order of the steps is what makes the answers
-//! honest:
+//! The body is stored exactly as it arrived, in `submissions`, and the
+//! listens that it carries are stored with it. The order of the steps is
+//! what makes the answers honest:
 //!
 //! 1. the token is checked first, so a stranger cannot make the server read
 //!    or store anything;
 //! 2. the whole body is read, up to the limit;
-//! 3. the body is checked and stored in one row, accepted or rejected;
-//! 4. only when that row is committed, the client is answered with a 200 or
-//!    with a 400. If the row could not be stored, the answer is a 500 and
-//!    the client sends the listen again.
+//! 3. the body is read for its listens and stored in one transaction: the
+//!    row of the body, accepted or rejected, and the listens of an accepted
+//!    one;
+//! 4. only when that is committed, the client is answered with a 200 or
+//!    with a 400. If it could not be stored, the answer is a 500 and the
+//!    client sends the listen again.
+//!
+//! A listen that the server has already is answered with a 200 as well: a
+//! client repeats what it is not sure about, and a repeat is not an error.
 
 use axum::Json;
 use axum::extract::Request;
@@ -20,9 +25,8 @@ use axum::http::header::CONTENT_TYPE;
 use axum::http::header::USER_AGENT;
 use axum::response::IntoResponse;
 use axum::response::Response;
-use ressikan_core::NewSubmission;
-use ressikan_core::Protocol;
-use ressikan_core::SubmissionOutcome;
+use ressikan_core::ReceivedListens;
+use ressikan_core::SUBMIT_LISTENS_METHOD;
 use ressikan_core::Timestamp;
 use serde_json::json;
 
@@ -33,10 +37,9 @@ use crate::http::body::read_limited;
 use crate::http::listenbrainz::auth::authenticate;
 use crate::http::listenbrainz::error_response;
 use crate::http::listenbrainz::storage_failure_response;
-use crate::http::listenbrainz::validation;
 
-/// The name of the method in `submissions` and in the log.
-const METHOD: &str = "submit-listens";
+/// The name of the method in the log.
+const METHOD: &str = SUBMIT_LISTENS_METHOD;
 
 /// The largest body in bytes, as in ListenBrainz: 1000 listens of 10240
 /// bytes each.
@@ -80,35 +83,18 @@ pub(crate) async fn handle(State(state): State<AppState>, request: Request) -> R
 	let content_type = header_text(&parts.headers, CONTENT_TYPE);
 	let user_agent = header_text(&parts.headers, USER_AGENT);
 
-	// The check parses the whole body, so it runs on the blocking thread
-	// together with the write. The result is the reason of a refusal, if the
-	// body was stored as refused.
+	// Reading the body for its listens parses all of it, so it runs on the
+	// blocking thread together with the write.
 	let stored = state
 		.storage(move |database| {
-			let inspection = validation::inspect(&body);
-			let outcome = match &inspection.problem
-			{
-				None => SubmissionOutcome::Accepted,
-				Some(problem) => SubmissionOutcome::Rejected {
-					error: problem.clone(),
-				},
-			};
-
-			database.insert_submission(&NewSubmission {
+			database.receive_listens(&ReceivedListens {
 				received_at,
 				user_id: authentication.user_id,
 				token_id: authentication.token_id,
-				protocol: Protocol::ListenBrainz,
-				method: METHOD,
-				listen_type: inspection.listen_type,
-				item_count: inspection.item_count,
 				content_type: content_type.as_deref(),
 				user_agent: user_agent.as_deref(),
 				body: &body,
-				outcome,
-			})?;
-
-			Ok(inspection.problem)
+			})
 		})
 		.await;
 
@@ -116,8 +102,11 @@ pub(crate) async fn handle(State(state): State<AppState>, request: Request) -> R
 	// answered as accepted, nor as refused.
 	match stored
 	{
-		Ok(None) => Json(json!({ "status": "ok" })).into_response(),
-		Ok(Some(problem)) => error_response(StatusCode::BAD_REQUEST, &problem),
+		Ok(stored) => match stored.problem
+		{
+			None => Json(json!({ "status": "ok" })).into_response(),
+			Some(problem) => error_response(StatusCode::BAD_REQUEST, &problem),
+		},
 		Err(failure) => storage_failure_response(&failure, METHOD),
 	}
 }
@@ -204,8 +193,56 @@ mod tests
 		assert_eq!(stored.content_type.as_deref(), Some("application/json"));
 		assert_eq!(stored.user_agent.as_deref(), Some("Skewffle/0.1.0"));
 		assert_eq!(stored.outcome, SubmissionOutcome::Accepted);
-		assert_eq!(stored.parsed_at, None);
 		assert!(stored.received_at >= before && stored.received_at <= Timestamp::now());
+		// The listen of the body is stored in the same transaction.
+		assert_eq!(stored.parsed_at, Some(stored.received_at));
+	}
+
+	#[tokio::test]
+	async fn a_listen_from_skewffle_becomes_a_listen_with_everything_it_said()
+	{
+		let server = TestServer::new();
+
+		submit(&server, SKEWFFLE_SINGLE).await;
+
+		let listens = server.listens_of_submission(1);
+
+		assert_eq!(listens.len(), 1);
+
+		let listen = &listens[0];
+
+		assert_eq!(listen.user_id, server.user_id);
+		assert_eq!(
+			listen.facts.listened_at,
+			Timestamp::from_seconds(1_796_049_531)
+		);
+		assert_eq!(listen.facts.artist_name, "The Paper Lanterns");
+		assert_eq!(listen.facts.track_name, "Harbour Lights (feat. Mira K.)");
+		assert_eq!(listen.facts.album_name.as_deref(), Some("Low Tide"));
+		assert_eq!(listen.facts.album_artist_name, None);
+		assert_eq!(
+			listen.facts.recording_mbid.as_deref(),
+			Some("5b1f7b0e-6a0d-4a2e-9f0b-2d1c3e4f5a6b")
+		);
+		assert_eq!(
+			listen.facts.release_mbid.as_deref(),
+			Some("8c2e9d1f-7b3a-4c5d-8e6f-0a1b2c3d4e5f")
+		);
+		assert_eq!(
+			listen.facts.artist_mbids,
+			["1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"]
+		);
+		assert_eq!(listen.facts.track_number.as_deref(), Some("3"));
+		assert_eq!(listen.facts.duration_ms, Some(215_347));
+		assert!(
+			listen
+				.facts
+				.additional_info
+				.as_deref()
+				.is_some_and(|info| info.contains(r#""submission_client":"Skewffle""#))
+		);
+		assert_eq!(listen.submission_item, Some(0));
+		assert!(listen.album_id.is_some());
 	}
 
 	#[tokio::test]
@@ -241,6 +278,9 @@ mod tests
 		assert_eq!(stored.listen_type, Some(ListenType::PlayingNow));
 		assert_eq!(stored.item_count, Some(1));
 		assert_eq!(stored.outcome, SubmissionOutcome::Accepted);
+		// The track has only begun: there is no listen yet.
+		assert_eq!(stored.parsed_at, None);
+		assert_eq!(server.listens(), []);
 	}
 
 	#[tokio::test]
@@ -270,6 +310,22 @@ mod tests
 		assert_eq!(stored.body, body.as_bytes());
 		assert_eq!(stored.listen_type, Some(ListenType::Import));
 		assert_eq!(stored.item_count, Some(3));
+
+		// And three listens, in the order of the lines.
+		let listens = server.listens_of_submission(1);
+
+		assert_eq!(
+			listens
+				.iter()
+				.map(|listen| listen.facts.track_name.as_str())
+				.collect::<Vec<_>>(),
+			["Harbour Lights", "Marée basse", "Ночь"]
+		);
+		// The line of the file names its album artist.
+		assert_eq!(
+			listens[0].facts.album_artist_name.as_deref(),
+			Some("The Paper Lanterns")
+		);
 	}
 
 	#[tokio::test]
@@ -298,7 +354,7 @@ mod tests
 	}
 
 	#[tokio::test]
-	async fn the_same_listen_twice_is_two_submissions()
+	async fn the_same_listen_twice_is_two_submissions_and_one_listen()
 	{
 		let server = TestServer::new();
 
@@ -306,14 +362,17 @@ mod tests
 			submit(&server, SKEWFFLE_SINGLE).await.status,
 			StatusCode::OK
 		);
-		assert_eq!(
-			submit(&server, SKEWFFLE_SINGLE).await.status,
-			StatusCode::OK
-		);
 
-		// Duplicates are a matter of deriving listens, not of keeping what
-		// arrived.
+		// A client repeats what it is not sure about: that is not an error.
+		let again = submit(&server, SKEWFFLE_SINGLE).await;
+
+		assert_eq!(again.status, StatusCode::OK);
+		assert_eq!(again.json(), json!({ "status": "ok" }));
+
+		// Everything that arrived is kept, and the listen is one.
 		assert_eq!(server.submission_count(), 2);
+		assert_eq!(server.listens().len(), 1);
+		assert_eq!(server.listens_of_submission(2), []);
 	}
 
 	#[tokio::test]
@@ -441,6 +500,8 @@ mod tests
 		}
 
 		assert_eq!(server.submission_count(), 3);
+		// Not even the first listen of the body with two is stored.
+		assert_eq!(server.listens(), []);
 	}
 
 	#[tokio::test]
@@ -499,6 +560,22 @@ mod tests
 		assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
 		assert_eq!(response.json()["code"], 500);
 		assert_eq!(response.json().get("status"), None);
+	}
+
+	#[tokio::test]
+	async fn a_body_without_its_listen_is_not_stored_and_is_a_500()
+	{
+		let server = TestServer::new();
+
+		// The body can be written, its listen cannot.
+		server.break_listens();
+
+		let response = submit(&server, SKEWFFLE_SINGLE).await;
+
+		assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
+		assert_eq!(response.json()["code"], 500);
+		// The client will send it again, so nothing of it is kept.
+		assert_eq!(server.submission_count(), 0);
 	}
 
 	#[tokio::test]

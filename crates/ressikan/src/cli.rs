@@ -54,6 +54,10 @@ pub(crate) enum Command
 	/// Compare what is stored with the source it came from.
 	#[command(subcommand)]
 	Check(CheckCommand),
+
+	/// Work with the stored requests of clients.
+	#[command(subcommand)]
+	Submissions(SubmissionsCommand),
 }
 
 /// The options of `serve`.
@@ -143,6 +147,16 @@ pub(crate) struct CheckLastfmDumpArguments
 	pub(crate) limit: usize,
 }
 
+/// The commands of `submissions`.
+#[derive(Debug, Subcommand)]
+pub(crate) enum SubmissionsCommand
+{
+	/// Read the listens out of the stored requests that were accepted but
+	/// not read yet: those received by a version of the server that only
+	/// kept the requests. Doing it again adds nothing.
+	Parse,
+}
+
 /// The options of the commands that read a Last.fm dump.
 #[derive(Debug, Args)]
 pub(crate) struct LastfmDumpArguments
@@ -172,6 +186,7 @@ mod tests
 	use super::Cli;
 	use super::Command;
 	use super::ImportCommand;
+	use super::SubmissionsCommand;
 	use super::TokenCommand;
 	use super::UserCommand;
 
@@ -326,6 +341,17 @@ mod tests
 			arguments.command,
 			Command::Check(CheckCommand::LastfmDump(check))
 				if check.dump.user.as_deref() == Some("mira") && check.limit == 0
+		));
+	}
+
+	#[test]
+	fn stored_requests_can_be_parsed()
+	{
+		let arguments = Cli::try_parse_from(["ressikan", "submissions", "parse"]).unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Submissions(SubmissionsCommand::Parse)
 		));
 	}
 

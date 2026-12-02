@@ -6,6 +6,7 @@
 //! So a body is stored before the client is answered, and it is never
 //! changed.
 
+use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use rusqlite::Row;
 use rusqlite::params;
@@ -31,7 +32,7 @@ row_id! {
 }
 
 /// The value of the `status` column for [`SubmissionOutcome::Accepted`].
-const STATUS_ACCEPTED: &str = "accepted";
+pub(crate) const STATUS_ACCEPTED: &str = "accepted";
 
 /// The value of the `status` column for [`SubmissionOutcome::Rejected`].
 const STATUS_REJECTED: &str = "rejected";
@@ -243,39 +244,7 @@ impl Database
 		submission: &NewSubmission<'_>,
 	) -> Result<SubmissionId, StorageError>
 	{
-		let (status, error) = match &submission.outcome
-		{
-			SubmissionOutcome::Accepted => (STATUS_ACCEPTED, None),
-			SubmissionOutcome::Rejected {
-				error,
-			} => (STATUS_REJECTED, Some(error.as_str())),
-		};
-
-		let connection = self.connection();
-
-		connection.execute(
-			"INSERT INTO submissions (
-				received_at, user_id, token_id, protocol, method, listen_type, item_count,
-				content_type, user_agent, body, status, error
-			)
-			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-			params![
-				submission.received_at,
-				submission.user_id,
-				submission.token_id,
-				submission.protocol,
-				submission.method,
-				submission.listen_type,
-				submission.item_count,
-				submission.content_type,
-				submission.user_agent,
-				submission.body,
-				status,
-				error,
-			],
-		)?;
-
-		Ok(SubmissionId::new(connection.last_insert_rowid()))
+		Ok(insert_submission_row(&self.connection(), submission, None)?)
 	}
 
 	/// Reads a stored request.
@@ -321,6 +290,48 @@ impl Database
 
 		Ok(summary)
 	}
+}
+
+/// Writes the row of a request. `parsed_at` is set when the listens of the
+/// body are stored in the same transaction.
+pub(crate) fn insert_submission_row(
+	connection: &Connection,
+	submission: &NewSubmission<'_>,
+	parsed_at: Option<Timestamp>,
+) -> rusqlite::Result<SubmissionId>
+{
+	let (status, error) = match &submission.outcome
+	{
+		SubmissionOutcome::Accepted => (STATUS_ACCEPTED, None),
+		SubmissionOutcome::Rejected {
+			error,
+		} => (STATUS_REJECTED, Some(error.as_str())),
+	};
+
+	connection.execute(
+		"INSERT INTO submissions (
+			received_at, user_id, token_id, protocol, method, listen_type, item_count,
+			content_type, user_agent, body, status, error, parsed_at
+		)
+		VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+		params![
+			submission.received_at,
+			submission.user_id,
+			submission.token_id,
+			submission.protocol,
+			submission.method,
+			submission.listen_type,
+			submission.item_count,
+			submission.content_type,
+			submission.user_agent,
+			submission.body,
+			status,
+			error,
+			parsed_at,
+		],
+	)?;
+
+	Ok(SubmissionId::new(connection.last_insert_rowid()))
 }
 
 /// Reads a submission from a row with the columns in the order of

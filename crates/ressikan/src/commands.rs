@@ -5,6 +5,7 @@
 //! output of the program; the tests give a buffer instead.
 
 pub(crate) mod lastfm_dump;
+pub(crate) mod submissions;
 
 use std::io::Write;
 

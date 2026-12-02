@@ -60,6 +60,13 @@ pub(crate) enum AppError
 	#[error("the imported history differs from the dump; the lists above say where")]
 	DumpDiffers,
 
+	/// Stored requests that were answered as accepted cannot be read.
+	#[error(
+		"{0} stored requests were accepted and cannot be read; they are left as they are, see \
+		 the list above"
+	)]
+	UnreadableSubmissions(usize),
+
 	/// The label of a client is empty.
 	#[error("the label of the client must not be empty")]
 	EmptyClientName,
