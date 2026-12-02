@@ -23,8 +23,7 @@ CREATE TABLE import_runs (
 	source TEXT NOT NULL CHECK (source IN ('lastfm_dump')),
 	-- The account in the source, for example the Last.fm user name.
 	source_account TEXT,
-	started_at INTEGER NOT NULL,
-	finished_at INTEGER NOT NULL,
+	imported_at INTEGER NOT NULL,
 	-- Listens: all that the source has; those that became new rows; those
 	-- that repeat another listen of the same source; those that the database
 	-- had before the run. The last three add up to the first.

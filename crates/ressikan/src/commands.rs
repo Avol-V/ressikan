@@ -1,7 +1,10 @@
-//! The administrative commands: users and tokens.
+//! The administrative commands: users and tokens here, the commands that
+//! work on the data in the modules below.
 //!
 //! Each command writes its result to the given output, which is the standard
 //! output of the program; the tests give a buffer instead.
+
+pub(crate) mod lastfm_dump;
 
 use std::io::Write;
 
@@ -10,6 +13,7 @@ use ressikan_core::CreateUserError;
 use ressikan_core::Database;
 use ressikan_core::Timestamp;
 use ressikan_core::TokenId;
+use ressikan_core::User;
 use ressikan_core::UserName;
 
 use crate::error::AppError;
@@ -123,6 +127,27 @@ pub(crate) fn revoke_token(
 	writeln!(output, "Revoked token {id}.")?;
 
 	Ok(())
+}
+
+/// The user that a command works for: the named one, or the only one there
+/// is if none is named.
+pub(crate) fn choose_user(database: &Database, name: Option<&str>) -> Result<User, AppError>
+{
+	if let Some(name) = name
+	{
+		return database
+			.find_user(name)?
+			.ok_or_else(|| AppError::UnknownUser(name.to_owned()));
+	}
+
+	let mut users = database.users()?;
+
+	match users.len()
+	{
+		0 => Err(AppError::NoUsers),
+		1 => Ok(users.remove(0)),
+		_ => Err(AppError::UserNotNamed),
+	}
 }
 
 /// The cells of a token in the order of [`TOKEN_COLUMNS`].

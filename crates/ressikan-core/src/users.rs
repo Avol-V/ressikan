@@ -191,6 +191,30 @@ impl Database
 
 		Ok(user)
 	}
+
+	/// All users in the order they were created.
+	///
+	/// # Errors
+	///
+	/// Fails if the storage fails.
+	pub fn users(&self) -> Result<Vec<User>, StorageError>
+	{
+		let connection = self.connection();
+		let mut statement =
+			connection.prepare("SELECT id, name, created_at FROM users ORDER BY id")?;
+
+		let users = statement
+			.query_map([], |row| {
+				Ok(User {
+					id: row.get(0)?,
+					name: row.get(1)?,
+					created_at: row.get(2)?,
+				})
+			})?
+			.collect::<Result<_, _>>()?;
+
+		Ok(users)
+	}
 }
 
 #[cfg(test)]
@@ -201,6 +225,19 @@ mod tests
 	use super::UserNameError;
 	use crate::testing::TestDatabase;
 	use crate::timestamp::Timestamp;
+
+	#[test]
+	fn users_are_listed_in_the_order_of_creation()
+	{
+		let test = TestDatabase::new();
+
+		assert_eq!(test.database().users().unwrap(), []);
+
+		let first = test.user("mira");
+		let second = test.user("Oleg");
+
+		assert_eq!(test.database().users().unwrap(), [first, second]);
+	}
 
 	#[test]
 	fn a_name_of_letters_digits_underscores_and_hyphens_is_valid()

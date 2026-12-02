@@ -22,6 +22,8 @@ use crate::catalog::MbidSource;
 use crate::catalog::TrackId;
 use crate::database::Database;
 use crate::error::StorageError;
+use crate::import_runs::ImportRunId;
+use crate::import_runs::ImportSource;
 use crate::row_id::row_id;
 use crate::submissions::SubmissionId;
 use crate::timestamp::Timestamp;
@@ -36,7 +38,7 @@ row_id! {
 const LISTEN_COLUMNS: &str = "
 	id, user_id, listened_at, artist_name, track_name, album_name, album_artist_name,
 	recording_mbid, release_mbid, artist_mbids, track_number, duration_ms, additional_info,
-	submission_id, submission_item, track_id, album_id";
+	submission_id, submission_item, import_run_id, track_id, album_id";
 
 /// What a client or an import says about one listen.
 ///
@@ -101,6 +103,9 @@ pub struct Listen
 	/// The position of the listen in that submission, from 0.
 	pub submission_item: Option<u32>,
 
+	/// The import that brought the listen, if one did.
+	pub import_run_id: Option<ImportRunId>,
+
 	/// The track of the catalog that the names mean.
 	pub track_id: TrackId,
 
@@ -133,6 +138,16 @@ pub(crate) enum ListenOrigin
 		/// The position of the listen in the submission, from 0.
 		item: u32,
 	},
+
+	/// A run of an import.
+	Import
+	{
+		/// The run.
+		run: ImportRunId,
+
+		/// What the run reads.
+		source: ImportSource,
+	},
 }
 
 impl ListenOrigin
@@ -145,6 +160,9 @@ impl ListenOrigin
 			Self::Submission {
 				..
 			} => MbidSource::Client,
+			Self::Import {
+				source, ..
+			} => source.mbid_source(),
 		}
 	}
 }
@@ -195,6 +213,30 @@ impl Database
 		transaction.commit()?;
 
 		Ok(tally)
+	}
+
+	/// The latest listens of a user, the latest first, at most `limit` of
+	/// them.
+	///
+	/// # Errors
+	///
+	/// Fails if the storage fails.
+	pub fn recent_listens(&self, user_id: UserId, limit: u32) -> Result<Vec<Listen>, StorageError>
+	{
+		let connection = self.connection();
+		let mut statement = connection.prepare(&format!(
+			"SELECT {LISTEN_COLUMNS}
+			FROM listens
+			WHERE user_id = ?1
+			ORDER BY listened_at DESC, id DESC
+			LIMIT ?2"
+		))?;
+
+		let listens = statement
+			.query_map(params![user_id, limit], read_listen)?
+			.collect::<Result<_, _>>()?;
+
+		Ok(listens)
 	}
 
 	/// The listens that a submission brought, in the order of its items.
@@ -306,19 +348,25 @@ pub(crate) fn insert_listen(
 				.map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?,
 		)
 	};
-	let ListenOrigin::Submission {
-		id: submission_id,
-		item: submission_item,
-	} = origin;
+	let (submission_id, submission_item, import_run_id) = match origin
+	{
+		ListenOrigin::Submission {
+			id,
+			item,
+		} => (Some(id), Some(item), None),
+		ListenOrigin::Import {
+			run, ..
+		} => (None, None, Some(run)),
+	};
 
 	connection
 		.prepare_cached(
 			"INSERT INTO listens (
 				user_id, listened_at, artist_name, track_name, album_name, album_artist_name,
 				recording_mbid, release_mbid, artist_mbids, track_number, duration_ms,
-				additional_info, submission_id, submission_item, track_id, album_id
+				additional_info, submission_id, submission_item, import_run_id, track_id, album_id
 			)
-			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
 		)?
 		.execute(params![
 			user_id,
@@ -335,6 +383,7 @@ pub(crate) fn insert_listen(
 			facts.additional_info,
 			submission_id,
 			submission_item,
+			import_run_id,
 			entries.track.id,
 			album.as_ref().map(|album| album.album.id),
 		])?;
@@ -421,8 +470,9 @@ fn read_listen(row: &Row<'_>) -> rusqlite::Result<Listen>
 		},
 		submission_id: row.get(13)?,
 		submission_item: row.get(14)?,
-		track_id: row.get(15)?,
-		album_id: row.get(16)?,
+		import_run_id: row.get(15)?,
+		track_id: row.get(16)?,
+		album_id: row.get(17)?,
 	})
 }
 

@@ -4,6 +4,7 @@ use std::io;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
+use ressikan_core::LastfmDumpError;
 use ressikan_core::StorageError;
 
 /// Why a command of the program failed. The text is printed for the person
@@ -42,6 +43,18 @@ pub(crate) enum AppError
 	/// There is no user with this name.
 	#[error("there is no user named {0}")]
 	UnknownUser(String),
+
+	/// A command works for one user, and there is none yet.
+	#[error("there are no users yet; create one with `ressikan user create <NAME>`")]
+	NoUsers,
+
+	/// A command works for one user, there are several, and none is named.
+	#[error("there are several users; name one with `--user <NAME>`")]
+	UserNotNamed,
+
+	/// A Last.fm dump cannot be read, or is not whole.
+	#[error(transparent)]
+	LastfmDump(#[from] LastfmDumpError),
 
 	/// The label of a client is empty.
 	#[error("the label of the client must not be empty")]

@@ -46,6 +46,10 @@ pub(crate) enum Command
 	/// Manage API tokens: what a player or a scrobbler presents to the server.
 	#[command(subcommand)]
 	Token(TokenCommand),
+
+	/// Import listens and loved tracks from another service.
+	#[command(subcommand)]
+	Import(ImportCommand),
 }
 
 /// The options of `serve`.
@@ -101,10 +105,36 @@ pub(crate) enum TokenCommand
 	},
 }
 
+/// The commands of `import`.
+#[derive(Debug, Subcommand)]
+pub(crate) enum ImportCommand
+{
+	/// Import a raw dump of a Last.fm account: its history as listens and
+	/// its loved tracks as loves. Importing the same dump again adds
+	/// nothing.
+	LastfmDump(LastfmDumpArguments),
+}
+
+/// The options of the commands that read a Last.fm dump.
+#[derive(Debug, Args)]
+pub(crate) struct LastfmDumpArguments
+{
+	/// The directory of the dump: the answers of the Last.fm API saved page
+	/// by page in `recent-tracks`, `loved-tracks` and so on.
+	#[arg(value_name = "DIRECTORY")]
+	pub(crate) directory: PathBuf,
+
+	/// The name of the user the dump belongs to. It can be left out while
+	/// there is only one user.
+	#[arg(long, value_name = "NAME")]
+	pub(crate) user: Option<String>,
+}
+
 #[cfg(test)]
 mod tests
 {
 	use std::net::SocketAddr;
+	use std::path::Path;
 	use std::path::PathBuf;
 
 	use clap::CommandFactory;
@@ -112,6 +142,7 @@ mod tests
 
 	use super::Cli;
 	use super::Command;
+	use super::ImportCommand;
 	use super::TokenCommand;
 	use super::UserCommand;
 
@@ -204,6 +235,36 @@ mod tests
 				id: 3
 			})
 		));
+	}
+
+	#[test]
+	fn the_import_of_a_dump_takes_a_directory_and_may_take_a_user()
+	{
+		let arguments =
+			Cli::try_parse_from(["ressikan", "import", "lastfm-dump", "dumps/mira-fm"]).unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Import(ImportCommand::LastfmDump(dump))
+				if dump.directory == Path::new("dumps/mira-fm") && dump.user.is_none()
+		));
+
+		let arguments = Cli::try_parse_from([
+			"ressikan",
+			"import",
+			"lastfm-dump",
+			"--user",
+			"mira",
+			"dumps/mira-fm",
+		])
+		.unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Import(ImportCommand::LastfmDump(dump)) if dump.user.as_deref() == Some("mira")
+		));
+
+		assert!(Cli::try_parse_from(["ressikan", "import", "lastfm-dump"]).is_err());
 	}
 
 	#[test]

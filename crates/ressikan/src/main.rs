@@ -1,8 +1,9 @@
 //! The `ressikan` binary: the HTTP server and the command line of the
 //! Ressikan scrobble server.
 //!
-//! `ressikan serve` runs the server. The other commands (`user`, `token`)
-//! work on the same database file and can be run next to a running server.
+//! `ressikan serve` runs the server. The other commands (`user`, `token`,
+//! `import`) work on the same database file and can be run next to a running
+//! server.
 
 mod cli;
 mod commands;
@@ -20,6 +21,7 @@ use ressikan_core::Database;
 
 use crate::cli::Cli;
 use crate::cli::Command;
+use crate::cli::ImportCommand;
 use crate::cli::TokenCommand;
 use crate::cli::UserCommand;
 use crate::error::AppError;
@@ -65,6 +67,12 @@ fn run(arguments: Cli) -> Result<(), AppError>
 		Command::Token(TokenCommand::Revoke {
 			id,
 		}) => commands::revoke_token(&database, id, &mut output),
+		Command::Import(ImportCommand::LastfmDump(dump)) => commands::lastfm_dump::import(
+			&database,
+			dump.user.as_deref(),
+			&dump.directory,
+			&mut output,
+		),
 	}
 }
 
