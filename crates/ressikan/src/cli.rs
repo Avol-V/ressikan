@@ -50,6 +50,10 @@ pub(crate) enum Command
 	/// Import listens and loved tracks from another service.
 	#[command(subcommand)]
 	Import(ImportCommand),
+
+	/// Compare what is stored with the source it came from.
+	#[command(subcommand)]
+	Check(CheckCommand),
 }
 
 /// The options of `serve`.
@@ -115,6 +119,30 @@ pub(crate) enum ImportCommand
 	LastfmDump(LastfmDumpArguments),
 }
 
+/// The commands of `check`.
+#[derive(Debug, Subcommand)]
+pub(crate) enum CheckCommand
+{
+	/// Compare the history imported from a Last.fm dump with the tops of
+	/// the same dump: how Last.fm itself counts the plays of every track,
+	/// artist and album. Nothing is changed. The command fails if anything
+	/// differs.
+	LastfmDump(CheckLastfmDumpArguments),
+}
+
+/// The options of `check lastfm-dump`.
+#[derive(Debug, Args)]
+pub(crate) struct CheckLastfmDumpArguments
+{
+	#[command(flatten)]
+	pub(crate) dump: LastfmDumpArguments,
+
+	/// How many lines of every list of differences to print; 0 prints all
+	/// of them.
+	#[arg(long, value_name = "LINES", default_value_t = 20)]
+	pub(crate) limit: usize,
+}
+
 /// The options of the commands that read a Last.fm dump.
 #[derive(Debug, Args)]
 pub(crate) struct LastfmDumpArguments
@@ -140,6 +168,7 @@ mod tests
 	use clap::CommandFactory;
 	use clap::Parser;
 
+	use super::CheckCommand;
 	use super::Cli;
 	use super::Command;
 	use super::ImportCommand;
@@ -265,6 +294,39 @@ mod tests
 		));
 
 		assert!(Cli::try_parse_from(["ressikan", "import", "lastfm-dump"]).is_err());
+	}
+
+	#[test]
+	fn the_check_of_a_dump_takes_the_same_and_a_limit()
+	{
+		let arguments =
+			Cli::try_parse_from(["ressikan", "check", "lastfm-dump", "dumps/mira-fm"]).unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Check(CheckCommand::LastfmDump(check))
+				if check.dump.directory == Path::new("dumps/mira-fm")
+					&& check.dump.user.is_none()
+					&& check.limit == 20
+		));
+
+		let arguments = Cli::try_parse_from([
+			"ressikan",
+			"check",
+			"lastfm-dump",
+			"dumps/mira-fm",
+			"--user",
+			"mira",
+			"--limit",
+			"0",
+		])
+		.unwrap();
+
+		assert!(matches!(
+			arguments.command,
+			Command::Check(CheckCommand::LastfmDump(check))
+				if check.dump.user.as_deref() == Some("mira") && check.limit == 0
+		));
 	}
 
 	#[test]

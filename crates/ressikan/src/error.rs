@@ -56,6 +56,10 @@ pub(crate) enum AppError
 	#[error(transparent)]
 	LastfmDump(#[from] LastfmDumpError),
 
+	/// What was imported from a Last.fm dump is not what the dump says.
+	#[error("the imported history differs from the dump; the lists above say where")]
+	DumpDiffers,
+
 	/// The label of a client is empty.
 	#[error("the label of the client must not be empty")]
 	EmptyClientName,

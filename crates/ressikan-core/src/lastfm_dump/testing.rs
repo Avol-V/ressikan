@@ -137,3 +137,29 @@ pub(crate) fn loved(loved_at: i64, artist: &str, track: &str) -> Value
 		"streamable": { "fulltrack": "0", "#text": "0" },
 	})
 }
+
+/// A row of the top of tracks or of albums.
+pub(crate) fn top_row(artist: &str, name: &str, playcount: u64) -> Value
+{
+	json!({
+		"artist": { "url": "https://www.last.fm/music/made-up", "name": artist, "mbid": "" },
+		"mbid": "",
+		"url": "https://www.last.fm/music/made-up",
+		"name": name,
+		"@attr": { "rank": "1" },
+		"playcount": playcount.to_string(),
+	})
+}
+
+/// A row of the top of artists.
+pub(crate) fn top_artist(name: &str, playcount: u64) -> Value
+{
+	json!({
+		"streamable": "0",
+		"mbid": "",
+		"url": "https://www.last.fm/music/made-up",
+		"name": name,
+		"@attr": { "rank": "1" },
+		"playcount": playcount.to_string(),
+	})
+}

@@ -2,8 +2,8 @@
 //! Ressikan scrobble server.
 //!
 //! `ressikan serve` runs the server. The other commands (`user`, `token`,
-//! `import`) work on the same database file and can be run next to a running
-//! server.
+//! `import`, `check`) work on the same database file and can be run next to
+//! a running server.
 
 mod cli;
 mod commands;
@@ -19,6 +19,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use ressikan_core::Database;
 
+use crate::cli::CheckCommand;
 use crate::cli::Cli;
 use crate::cli::Command;
 use crate::cli::ImportCommand;
@@ -71,6 +72,13 @@ fn run(arguments: Cli) -> Result<(), AppError>
 			&database,
 			dump.user.as_deref(),
 			&dump.directory,
+			&mut output,
+		),
+		Command::Check(CheckCommand::LastfmDump(check)) => commands::lastfm_dump::check(
+			&database,
+			check.dump.user.as_deref(),
+			&check.dump.directory,
+			check.limit,
 			&mut output,
 		),
 	}

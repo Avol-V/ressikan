@@ -18,6 +18,7 @@
 //! a missing value is an empty string, and the track that plays now is put
 //! in front of the first page of the history without being a scrobble.
 
+mod check;
 mod import;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -33,6 +34,13 @@ use crate::error::StorageError;
 use crate::name_key::NameKey;
 use crate::timestamp::Timestamp;
 
+pub use check::CountDifference;
+pub use check::Counted;
+pub use check::JoinedRows;
+pub use check::LastfmCheckReport;
+pub use check::LovedComparison;
+pub use check::Respelled;
+pub use check::TopComparison;
 pub use import::LastfmImportReport;
 
 /// The prefix and the extension of the name of a page file.
@@ -113,6 +121,10 @@ pub(crate) const LOVED_TRACKS: ListKind = ListKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Order
 {
+	/// From the first item of the first page to the last item of the last
+	/// page.
+	AsDumped,
+
 	/// From the last item of the last page to the first item of the first
 	/// page. The history and the loved tracks are dumped newest first, so
 	/// this is the order of time.
@@ -212,6 +224,7 @@ impl DumpList
 
 		let indexes: Vec<usize> = match order
 		{
+			Order::AsDumped => (0..self.pages.len()).collect(),
 			Order::Reversed => (0..self.pages.len()).rev().collect(),
 		};
 
@@ -252,6 +265,7 @@ impl DumpList
 
 			let items: Box<dyn Iterator<Item = &Value>> = match order
 			{
+				Order::AsDumped => Box::new(page.items.iter()),
 				Order::Reversed => Box::new(page.items.iter().rev()),
 			};
 
