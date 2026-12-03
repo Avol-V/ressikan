@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 # Set by the most demanding dependencies: rusqlite 0.43 and uuid 1.29.
 rust-version = "1.89"
